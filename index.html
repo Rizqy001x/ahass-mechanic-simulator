@@ -165,10 +165,13 @@ let AC,noiseBuf;
 function beep(f,d,type='square',v=.08,end){const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);if(end)o.frequency.exponentialRampToValueAtTime(end,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(AC.destination);o.start();o.stop(n+d)}
 function noise(f,d,v){const s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain(),n=AC.currentTime;s.buffer=noiseBuf;b.type='bandpass';b.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);s.connect(b).connect(g).connect(AC.destination);s.start();s.stop(n+d)}
 let hiss;
-function hissOn(){if(hiss)return;const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=noiseBuf;src.loop=true;f.type='highpass';f.frequency.value=3200;g.gain.setValueAtTime(.001,AC.currentTime);g.gain.exponentialRampToValueAtTime(.22,AC.currentTime+.06);src.connect(f).connect(g).connect(AC.destination);src.start();hiss={src,g}}
+function hissOn(oil){if(hiss)return;const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=noiseBuf;src.loop=true;f.type=oil?'lowpass':'highpass';f.frequency.value=oil?420:3200;f.Q.value=oil?4:1;g.gain.setValueAtTime(.001,AC.currentTime);g.gain.exponentialRampToValueAtTime(oil?.3:.22,AC.currentTime+.06);src.connect(f).connect(g).connect(AC.destination);src.start();hiss={src,g}}
 function hissOff(){if(!hiss)return;const n=AC.currentTime;hiss.g.gain.cancelScheduledValues(n);hiss.g.gain.setTargetAtTime(.0001,n,.04);hiss.src.stop(n+.2);hiss=null}
 function stopHold(){holding=false;hissOff()}
 addEventListener('blur',stopHold);document.addEventListener('visibilitychange',stopHold);
+function glug(){const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime,f=90+Math.random()*130,d=.07+Math.random()*.08;
+ o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*2.4,n+d);g.gain.setValueAtTime(.001,n);g.gain.exponentialRampToValueAtTime(.16,n+.02);g.gain.exponentialRampToValueAtTime(.001,n+d);
+ o.connect(g).connect(AC.destination);o.start(n);o.stop(n+d);noise(260+Math.random()*250,.09,.12)}
 function sfx(s){if(s=='ratchet')[0,60,120].forEach(d=>setTimeout(()=>noise(2600,.04,.6),d));
  else if(s=='air')noise(5000,.22,.3);else if(s=='pour'){noise(500,.2,.25);beep(180+Math.random()*200,.1,'sine',.08,500)}
  else if(s=='screw')beep(140,.15,'sawtooth',.07,260);else if(s=='beep')beep(1200,.2,'sine');else if(s=='bad')beep(110,.25);
@@ -199,7 +202,7 @@ function advance(){const j=jobs[ji];prog=0;stopHold();si++;
   if(ji>=jobs.length){phase='out';phaseT=0;done++;marks.clear();sfx('engine');toolMesh();ui();return}sel=null;toolMesh();mark()}ui()}
 const go=$('go');
 go.onpointerdown=e=>{e.preventDefault();if(phase!='work')return;const s=jobs[ji].steps[si];if(sel!=s.a)return;
- if(s.m=='hold'){holding=true;go.setPointerCapture(e.pointerId);if(s.s=='air')hissOn()}else{prog++;anim=.3;sfx(s.s);prog>=s.n?advance():ui()}};
+ if(s.m=='hold'){holding=true;go.setPointerCapture(e.pointerId);if(s.s=='air'||s.s=='pour')hissOn(s.s=='pour')}else{prog++;anim=.3;sfx(s.s);prog>=s.n?advance():ui()}};
 go.onpointerup=go.onpointercancel=go.onlostpointercapture=stopHold;
 go.oncontextmenu=e=>e.preventDefault();
 $('play').onclick=()=>{AC=new(window.AudioContext||window.webkitAudioContext)();noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;$('start').style.display='none';next()};
@@ -224,7 +227,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  const k=1-Math.exp(-4*dt);cam.lerp(wantC,k);look.lerp(wantL,k);C.position.copy(cam);C.lookAt(look);
  body.position.set(0,0,1.45);body.visible=phase=='in'&&phaseT<1.4;
  if(body.visible){wantC.set(0,1.65,1.75);wantL.set(0,.2,1.25);cam.lerp(wantC,k);look.lerp(wantL,k);C.position.copy(cam);C.lookAt(look)}
- if(holding&&phase=='work'){const s=jobs[ji].steps[si];prog+=dt;snd-=dt;if(snd<=0){if(s.s!='air')sfx(s.s);snd=.18}
+ if(holding&&phase=='work'){const s=jobs[ji].steps[si];prog+=dt;snd-=dt;if(snd<=0){if(s.s=='pour'){glug();snd=.07+Math.random()*.16}else{if(s.s!='air')sfx(s.s);snd=.18}}
   const j=jobs[ji];if(s.a=='pump'&&j.wheel!=null)motor.wheels[j.wheel].scale.y=.86+.14*Math.min(1,prog/s.n);
   $('fill').style.width=Math.min(100,prog/s.n*100)+'%';if(prog>=s.n)advance()}
  anim=Math.max(0,anim-dt);const w=holding||anim>0,a=phase=='work'?jobs[ji].steps[si].a:'',pour=holding&&(a=='oil'||a=='gear'),air=holding&&(a=='pump'||a=='air'),shake=w&&!pour&&!air;
