@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AHASS Mechanic Simulator — Prototype</title>
+<style>
+:root{--red:#d71920;--dark:#10151b;--panel:rgba(12,18,25,.92);--line:rgba(255,255,255,.14);--muted:#aab5c1}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;font-family:Inter,system-ui,Arial;color:#fff;touch-action:none}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.brand{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--red);padding:9px 12px;border-radius:9px;backdrop-filter:blur(8px)}
+.brand b{font-size:12px;letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:8px 11px;font-size:11px}
+#job{position:absolute;top:66px;left:12px;width:min(290px,68vw);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px;backdrop-filter:blur(8px);pointer-events:auto}
+.jobhead{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800}
+#bikeinfo{font-size:10px;color:var(--muted);margin:4px 0 9px}
+#progress{height:5px;background:#38414b;border-radius:10px;overflow:hidden;margin-bottom:8px}#bar{height:100%;width:0;background:#39c779}
+.task{display:flex;gap:7px;align-items:center;font-size:10px;padding:5px 0;border-top:1px solid rgba(255,255,255,.07);color:#dbe2e9}
+.task.done{color:#65db9a}.dot{width:7px;height:7px;border-radius:50%;background:#f04444;flex:none}.done .dot{background:#38c878}
+#hint{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);background:rgba(0,0,0,.68);padding:8px 12px;border-radius:8px;font-size:11px;text-align:center;max-width:75vw;opacity:0;transition:opacity .2s}
+#bottom{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+#joystick{width:116px;height:116px;border-radius:50%;border:1px solid #ffffff55;background:#10182088;position:relative;pointer-events:auto;touch-action:none}
+#stick{width:46px;height:46px;border-radius:50%;background:#ffffff55;border:1px solid #ffffff88;position:absolute;left:34px;top:34px}
+.actions{display:flex;gap:7px;align-items:flex-end;pointer-events:auto}
+.action{border:1px solid #ffffff44;background:#111c;color:#fff;border-radius:12px;padding:11px 12px;font-size:10px;font-weight:700;min-width:62px;min-height:48px;backdrop-filter:blur(8px)}
+.action.primary{background:var(--red);border-color:#ff6268}
+#toolrow{position:absolute;bottom:140px;left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+.tool{background:#111d;border:1px solid #ffffff44;border-radius:9px;padding:8px 10px;font-size:10px;color:#fff}
+.tool.active{border:2px solid #ff555b;background:#5c1519}
+#toast{position:absolute;top:14%;left:50%;transform:translateX(-50%);background:#101820eF;border:1px solid #ffffff33;border-radius:9px;padding:10px 14px;font-size:11px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#cross{position:absolute;left:50%;top:50%;width:8px;height:8px;border:1px solid #ffffffaa;border-radius:50%;transform:translate(-50%,-50%)}
+#looknote{position:absolute;right:13px;bottom:136px;font-size:9px;color:#ffffff99;text-align:right}
+#complete{display:none;position:absolute;inset:0;background:#080d12d9;align-items:center;justify-content:center;pointer-events:auto}
+.modal{background:#18212b;border:1px solid #ffffff33;border-radius:16px;padding:22px;width:min(320px,88vw);text-align:center}
+.modal h2{margin:0 0 6px;font-size:20px}.modal p{color:#bdc7d1;font-size:12px;line-height:1.5}
+@media(min-width:800px){#job{width:310px}.task{font-size:12px}.brand b{font-size:14px}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="top"><div class="brand"><b>AHASS MECHANIC SIMULATOR</b><small>PROTOTYPE 01 · FIRST PERSON SERVICE</small></div><div class="pill" id="clock">SHIFT 08:00</div></div>
+ <section id="job"><div class="jobhead"><span>ORDER SERVICE #001</span><span style="color:#ff777b">● AKTIF</span></div>
+ <div id="bikeinfo">Honda BeAT · DA 4821 XX · Hitam Merah</div><div id="progress"><div id="bar"></div></div><div id="tasks"></div></section>
+ <div id="cross"></div><div id="hint">Dekati komponen untuk mulai bekerja</div><div id="toast"></div>
+ <div id="toolrow">
+  <button class="tool active" data-tool="wrench">🔧 Kunci</button><button class="tool" data-tool="oil">🛢 Oli</button><button class="tool" data-tool="pump">◉ Pompa</button><button class="tool" data-tool="driver">🪛 Obeng</button><button class="tool" data-tool="plug">⚡ Busi</button>
+ </div>
+ <div id="looknote">Geser layar untuk melihat<br>Pilih alat yang sesuai</div>
+ <div id="bottom"><div id="joystick"><div id="stick"></div></div><div class="actions"><button class="action" id="inspect">PERIKSA</button><button class="action primary" id="work">KERJAKAN</button></div></div>
+ <div id="complete"><div class="modal"><h2>Servis Selesai!</h2><p>Seluruh pekerjaan pada unit ini sudah diselesaikan. Siap menerima antrean berikutnya.</p><button class="action primary" id="next">MOTOR BERIKUTNYA</button></div></div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87939b);scene.fog=new THREE.Fog(0x87939b,13,38);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);camera.position.set(0,1.68,5.8);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xddeeff,0x40434a,2));
+const sun=new THREE.DirectionalLight(0xfff1dc,2.5);sun.position.set(-5,9,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.65,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(50,50),mat(0x555b60,.9));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+function box(x,y,z,sx,sy,sz,color){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+for(let x of [-7,7])box(x,2,0,.25,4,18,0x343a40);
+for(let z of [-8,8])box(0,2,z,14,.25,.25,0x343a40);
+for(let x=-5;x<=5;x+=2.5){let lamp=new THREE.Mesh(new THREE.BoxGeometry(1.5,.08,.35),new THREE.MeshBasicMaterial({color:0xfff4d6}));lamp.position.set(x,3.85,-1);scene.add(lamp)}
+// AHASS-inspired red service signage
+box(0,3.1,-8,5,.9,.15,0xb71920); 
+// workbench and tool cabinet
+box(-4,.55,-2,2.2,1,.8,0x343a40);box(-4,1.12,-2,2.25,.12,.85,0xb51d25);
+box(4,1.1,-3,1.3,2.1,.65,0x29323a);for(let y=.55;y<1.8;y+=.42)box(4,y,-2.65,1.1,.035,.03,0x87939b);
+// bike assembly: side-on, front points toward camera-right
+const bike=new THREE.Group();bike.position.set(0,0,-1.3);scene.add(bike);
+const black=mat(0x171b20,.8),rubber=mat(0x090b0d,1),silver=mat(0x9ba4aa,.35,.75),red=mat(0xb71f2a,.3,.25),white=mat(0xd9dfe2,.35);
+function cyl(parent,x,y,z,r1,r2,len,color,rotZ=Math.PI/2){let o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,24),mat(color,.65,.25));o.rotation.z=rotZ;o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+function wheel(x){let g=new THREE.Group();g.position.set(x,.48,0);bike.add(g);let tire=new THREE.Mesh(new THREE.TorusGeometry(.43,.105,14,36),rubber);tire.rotation.y=Math.PI/2;tire.castShadow=true;g.add(tire);let rim=new THREE.Mesh(new THREE.TorusGeometry(.31,.025,8,32),silver);rim.rotation.y=Math.PI/2;g.add(rim);cyl(g,0,0,0,.055,.055,.22,0xaeb6bb);for(let i=0;i<10;i++){let a=i*Math.PI/5;let sp=new THREE.Mesh(new THREE.BoxGeometry(.018,.58,.018),silver);sp.position.set(0,Math.sin(a)*.28,Math.cos(a)*.28);g.add(sp)}return g}
+const rear=wheel(-1.05),front=wheel(1.05);
+box(-.05,.9,0,1.6,.16,.24,0x343a40);box(-.15,1.12,0,.85,.42,.42,0x8a969c);box(-.08,1.4,0,1.05,.48,.48,0xb51f2a);
+box(-.78,1.57,0,.65,.17,.43,0x20252b);box(.68,1.3,0,.45,.35,.45,0xd5dadd);
+box(.15,.8,0,.55,.38,.38,0x626d74);cyl(bike,-.2,.83,0,.19,.19,.55,0x7e898f,Math.PI/2);
+let exhaust=cyl(bike,-.8,.65,.28,.09,.12,.72,0x41484e);exhaust.rotation.z=.08;
+let fork1=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.85,12),silver);fork1.position.set(1.02,.95,0);fork1.rotation.z=-.12;bike.add(fork1);
+box(1.0,1.72,0,.12,.13,.85,0x272c31);box(1.26,1.35,0,.2,.15,.28,0xf4e7b0);
+// handlebars, mirror, seat
+cyl(bike,1.05,1.78,0,.035,.035,.85,0x24292e,0);
+let mirror=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),mat(0x252a30,.25,.4));mirror.position.set(1.05,2.1,-.43);bike.add(mirror);
+box(-.48,1.62,0,.9,.13,.42,0x171a1e);
+// selectable repair hotspots, translucent red
+const glowmat=new THREE.MeshBasicMaterial({color:0xff2424,transparent:true,opacity:.37,depthWrite:false});
+const hotspotDefs={
+ 'Ban depan':{pos:[1.05,.5,0],scale:[.95,.95,.45],tool:'pump',desc:'Ban depan perlu ditambah angin'},
+ 'Ban belakang':{pos:[-1.05,.5,0],scale:[.95,.95,.45],tool:'pump',desc:'Ban belakang perlu ditambah angin'},
+ 'Filter udara':{pos:[-.58,1.23,.28],scale:[.55,.45,.38],tool:'wrench',desc:'Filter udara perlu dibersihkan atau diganti'},
+ 'Oli mesin':{pos:[-.12,.83,.28],scale:[.6,.5,.5],tool:'oil',desc:'Oli mesin perlu diganti'},
+ 'Oli gardan':{pos:[-.8,.78,-.2],scale:[.45,.42,.35],tool:'oil',desc:'Oli gardan perlu diganti'},
+ 'Rantai belakang':{pos:[-.95,.63,.2],scale:[.65,.18,.35],tool:'wrench',desc:'Rantai belakang perlu dikencangkan'},
+ 'Lampu depan':{pos:[1.28,1.35,.2],scale:[.35,.3,.35],tool:'driver',desc:'Ketinggian lampu perlu diatur'},
+ 'Busi':{pos:[-.15,.92,-.25],scale:[.28,.3,.3],tool:'plug',desc:'Busi perlu dibersihkan atau diganti'}
+};
+let hotspots={};for(let [name,d] of Object.entries(hotspotDefs)){let h=new THREE.Mesh(new THREE.SphereGeometry(.32,16,12),glowmat.clone());h.position.set(...d.pos);h.scale.set(...d.scale);h.visible=false;bike.add(h);hotspots[name]=h}
+let tasks=[],activeTask=null,selectedTool='wrench',near=null,completed=0,shift=0;
+const taskEl=document.querySelector('#tasks'),hint=document.querySelector('#hint'),toast=document.querySelector('#toast');
+function say(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>toast.style.opacity=0,1800)}
+function newJob(){let names=['Ban depan','Ban belakang','Filter udara','Oli mesin','Rantai belakang','Lampu depan','Busi'];if(Math.random()>.48)names.push('Oli gardan');tasks=names.filter(()=>Math.random()>.45);if(!tasks.length)tasks=['Oli mesin','Ban depan'];tasks=tasks.slice(0,5);completed=0;for(let n in hotspots)hotspots[n].visible=tasks.includes(n);activeTask=tasks[0];const plates=['DA 4821 XX','KH 1937 AB','DA 6720 QZ','KH 8412 CD'];const colors=['Hitam Merah','Putih','Biru','Merah Hitam','Silver'];document.querySelector('#bikeinfo').textContent=`Honda ${['BeAT','Vario 125','Scoopy','Supra X 125','CB150R'][Math.floor(Math.random()*5)]} · ${plates[Math.floor(Math.random()*4)]} · ${colors[Math.floor(Math.random()*5)]}`;renderTasks();say('Unit baru masuk. Periksa indikator merah pada motor.')}
+function renderTasks(){taskEl.innerHTML='';tasks.forEach((t,i)=>{let d=document.createElement('div');d.className='task'+(i<completed?' done':'');d.innerHTML=`<span class="dot"></span><span>${t}</span><span style="margin-left:auto;color:#8e9aa6">${i<completed?'SELESAI':'PENDING'}</span>`;taskEl.appendChild(d)});document.querySelector('#bar').style.width=(completed/tasks.length*100)+'%'}
+newJob();
+// Camera controls: drag anywhere except UI; virtual joystick movement
+let yaw=0,pitch=0,drag=false,lastX=0,lastY=0,move={x:0,y:0};
+renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY});
+window.addEventListener('pointerup',()=>drag=false);
+window.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=Math.max(-.65,Math.min(.55,pitch-dy*.0035));});
+const joy=document.querySelector('#joystick'),stick=document.querySelector('#stick');let joyOn=false;
+joy.addEventListener('pointerdown',e=>{joyOn=true;joy.setPointerCapture(e.pointerId);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(joyOn)joyMove(e)});
+joy.addEventListener('pointerup',()=>{joyOn=false;move={x:0,y:0};stick.style.transform='translate(0,0)'});
+function joyMove(e){let r=joy.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),l=Math.hypot(x,y),k=Math.min(1,42/(l||1));move={x:x*k/42,y:y*k/42};stick.style.transform=`translate(${move.x*36}px,${move.y*36}px)`}
+// tools
+document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>{selectedTool=b.dataset.tool;document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('active',x===b));say('Alat dipilih: '+b.textContent.trim())}));
+function getCurrentTask(){return tasks[completed]}
+function taskTool(t){return hotspotDefs[t]?.tool}
+function work(){if(completed>=tasks.length)return;let t=getCurrentTask();if(near!==t){say('Dekati indikator merah: '+t);return}if(selectedTool!==taskTool(t)){say('Alat tidak sesuai. Coba alat yang tepat.');return}completed++;renderTasks();hotspots[t].visible=false;say('✓ '+t+' berhasil dikerjakan');if(completed===tasks.length){document.querySelector('#complete').style.display='flex'} }
+document.querySelector('#work').addEventListener('click',work);
+document.querySelector('#inspect').addEventListener('click',()=>{if(near){say(hotspotDefs[near].desc)}else say('Arahkan pandangan ke indikator merah dan dekati motor.')});
+document.querySelector('#next').addEventListener('click',()=>{document.querySelector('#complete').style.display='none';newJob()});
+// keyboard fallback for desktop
+const keys={};window.addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const clock=document.querySelector('#clock');let prev=performance.now();
+function animate(now){requestAnimationFrame(animate);let dt=Math.min(.04,(now-prev)/1000);prev=now;
+let mx=move.x+(keys.d?1:0)-(keys.a?1:0),mz=move.y+(keys.s?1:0)-(keys.w?1:0);let dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));let right=new THREE.Vector3(dir.z,0,-dir.x);camera.position.addScaledVector(right,mx*dt*2.6);camera.position.addScaledVector(dir,-mz*dt*2.6);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-5.8,5.8);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-6,6);
+camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+let nearest=null,dist=99;for(let t of tasks.slice(completed)){let p=new THREE.Vector3(...hotspotDefs[t].pos);bike.localToWorld(p);let d=camera.position.distanceTo(p);if(d<dist){dist=d;nearest=t}}
+near=dist<2.6?nearest:null;hint.textContent=near?`${near} · ${hotspotDefs[near].desc}`:'Dekati motor dan arahkan pandangan ke komponen';hint.style.opacity=near?1:0;
+clock.textContent='SHIFT 08:'+String(Math.floor((now/1000)%60)).padStart(2,'0');
+renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
