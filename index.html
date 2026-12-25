@@ -24,11 +24,24 @@ button{border:0;border-radius:8px;background:#39424e;color:#fff;font:600 12px sy
 #tag{position:fixed;transform:translate(-50%,-100%);background:#c8102e;padding:5px 9px;border-radius:6px;font-weight:700;white-space:nowrap;pointer-events:none;display:none}
 #start{inset:0;border-radius:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;text-align:center;padding:24px;z-index:9}
 #start button{background:#c8102e;font-size:18px;padding:16px 36px}
+#menu{background:#05070a99;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#menu .card{width:min(320px,100%);max-height:100%;overflow:auto;padding:22px;border-radius:26px;background:linear-gradient(165deg,#2b333f,#12161c);border:1px solid #ffffff22;box-shadow:0 24px 60px #000a;display:flex;flex-direction:column;align-items:center;gap:12px;animation:pop .22s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:0}}@media(prefers-reduced-motion:reduce){#menu .card{animation:none}}
+.emb{width:64px;height:64px;flex:none;border-radius:50%;background:#c8102e;display:grid;place-items:center;box-shadow:0 0 0 8px #c8102e33}.emb svg{width:32px;height:32px}
+#menu h2{font-size:23px;margin:6px 0}
+#menu button{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-radius:14px;font-size:17px;box-shadow:0 4px 0 #0006}#menu button:active{transform:translateY(3px);box-shadow:0 1px 0 #0006}
+#menu button svg{width:22px;height:22px}#res{background:#16a34a}#menu #mute{background:#facc15;color:#1b1b1b}#menu #mute.off{background:#4b5563;color:#d1d5db}#again{background:#dc2626}
+#soff,#mute.off #son{display:none}#mute.off #soff{display:block}
 </style></head><body>
 <div class="p" id="top"></div><div class="p" id="list"></div><div id="tag"></div>
 <div class="p" id="dock"><div id="tools"></div><div id="bar"><div id="fill"></div></div><button id="go"></button></div>
 <div id="hint"></div><div id="parts"></div><button id="pz" aria-label="Jeda">⏸</button>
-<div class="p" id="menu"><h2>Jeda</h2><p>Pilih alat di bawah, ambil sparepart di kanan, lalu tap atau tahan tombol Kerjakan.</p><button id="res">Lanjutkan</button><button id="mute">Suara: nyala</button><button id="again">Mulai ulang shift</button></div>
+<div class="p" id="menu"><div class="card">
+<div class="emb"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6v12M15 6v12"/></svg></div><h2>Game di Jeda</h2>
+<button id="res"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg><span>Lanjutkan</span></button>
+<button id="mute"><svg id="son" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg><svg id="soff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9l6 6M22 9l-6 6"/></svg><span id="snd">Suara: ON</span></button>
+<button id="again"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg><span>Restart</span></button>
+</div></div>
 <div class="p" id="start"><h1>AHASS Trio Motor Tamiang Layang</h1><p>Pakai seragam, ambil motor antrean, kerjakan sesuai ceklis.</p><button id="play">Mulai shift</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -237,7 +250,7 @@ let paused=false,muted=false;
 function audio(){if(AC)paused||muted?AC.suspend():AC.resume()}
 function pause(p){if($('start').style.display!='none')return;paused=p;stopHold();if(p&&window.speechSynthesis)speechSynthesis.cancel();$('menu').style.display=p?'flex':'none';audio()}
 $('pz').onclick=()=>pause(true);$('res').onclick=()=>pause(false);$('again').onclick=()=>location.reload();
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent='Suara: '+(muted?'mati':'nyala');if(muted&&window.speechSynthesis)speechSynthesis.cancel();audio()};
+$('mute').onclick=()=>{muted=!muted;$('snd').textContent='Suara: '+(muted?'OFF':'ON');$('mute').className=muted?'off':'';if(muted&&window.speechSynthesis)speechSynthesis.cancel();audio()};
 addEventListener('keydown',e=>{if(e.key=='Escape'||e.key=='p')pause(!paused)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&AC)pause(true)});
 const go=$('go');
